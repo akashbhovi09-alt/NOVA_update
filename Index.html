@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Content Editor - Multi-Tab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/styleUi.css" />
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen p-4 sm:p-6 md:p-10 text-white antialiased">
+
+    <!-- PROFESSIONAL TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-notification" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[200] hidden transition-all duration-300 pointer-events-none opacity-0">
+        <div class="toast-bg px-8 py-3">
+            <span id="toast-message" class="text-sm font-semibold text-black tracking-wide"></span>
+        </div>
+    </div>
+
+    <div class="max-w-full mx-auto rounded-xl relative">
+
+        <!-- REFRESH BUTTON (Visible in every panel) -->
+        <button onclick="location.reload()" class="fixed top-2 left-2 p-1.5 rounded-md bg-slate-800/50 hover:bg-slate-700 transition z-50 group border border-slate-700/50" title="Reload Plugin">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400 group-hover:text-white">
+                <path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+        </button>
+
+        <!-- NOVA LOGO (Visible in every panel) -->
+        <!-- Responsive sizing + sits behind header tabs on narrow panels -->
+        <!-- NOTE: Use absolute (not fixed) so the logo scrolls with the panel content -->
+        <div class="nova-logo absolute top-0 right-2 rounded-full overflow-hidden" title="Nova" aria-hidden="true">
+            <img src="assets/Nova_logo.png" alt="Nova" class="w-full h-full object-contain rounded-full" />
+        </div>
+
+
+
+        <header class="flex justify-center items-center mb-10 text-sm font-medium space-x-4 relative z-20">
+            <button id="tab-lotso" onclick="setActiveTab('lotso')" class="tab-button px-4 py-2 rounded-full transition duration-200">
+                LOTSO
+            </button>
+            <button id="tab-contents" onclick="setActiveTab('contents')" class="tab-button bg-white text-gray-900 rounded-full px-5 py-2 shadow-lg transition duration-200">
+                CONTENTS
+            </button>
+            <button id="tab-settings" onclick="setActiveTab('settings')" class="tab-button px-4 py-2 rounded-full transition duration-200 text-gray-400">
+                SETTINGS
+            </button>
+        </header>
+
+        <div id="tab-container">
+
+            <!-- LOTSO PAGE -->
+            <div id="page-lotso" class="tab-page hidden">
+                <div class="card-bg rounded-xl min-h-[60vh] flex items-center justify-center p-10">
+                    <p class="text-gray-500 text-lg">LOTSO View: Currently, there are no Bulk or Language change requests. This panel will be updated as needed.</p>
+                </div>
+            </div>
+
+            <!-- CONTENTS PAGE -->
+            <div id="page-contents" class="tab-page">
+                <div class="mb-8 flex flex-col items-center space-y-4">
+                    <button id="btn-apply-content" class="w-40 bg-green-500 hover:bg-green-600 text-gray-900 font-semibold py-2 px-4 rounded-lg shadow-lg transition duration-200">
+                        Apply Content
+                    </button>
+
+                    <div class="flex items-center space-x-6 text-sm">
+                        <div class="flex space-x-6 text-sm">
+                            <label class="custom-checkbox text-gray-400">
+                                <input type="checkbox" id="checkbox-auto-frenzy" onchange="handleCheckboxChange(false)">
+                                <span class="box"></span>
+                                Auto Frenzy
+                            </label>
+                            <label class="custom-checkbox text-gray-400">
+                                <input type="checkbox" id="checkbox-60-sec-vid" onchange="handleCheckboxChange(true)">
+                                <span class="box"></span>
+                                60 sec VID
+                            </label>
+                        </div>
+                        
+                        <!-- PRESET DROPDOWN -->
+                        <div class="relative inline-block text-left" id="preset-dropdown-container">
+                            <div class="flex items-center space-x-2 p-1.5 card-bg rounded-xl shadow-lg cursor-pointer hover:bg-slate-700 transition duration-150"
+                                onclick="togglePresetDropdown()">
+
+                                <button type="button" class="p-1 rounded-full bg-slate-900 focus:outline-none">
+                                    <img src="assets/save.png" alt="Save Preset" class="w-6 h-6 object-contain" />
+                                </button>
+                                <span id="selected-preset-name" class="text-sm font-semibold text-gray-100">-- Select Preset --</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-400 ml-1">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </div>
+                            <!-- DROPDOWN MENU -->
+                            <div id="preset-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 rounded-xl shadow-2xl bg-slate-800 ring-1 ring-black ring-opacity-5 z-20 transform transition ease-out duration-300 opacity-0 translate-y-2">
+                                <div id="preset-list" class="p-2 space-y-1" role="menu">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="question-panels" class="flex flex-col items-center">
+                    <!-- Panels generated via interact.js -->
+                </div>
+            </div>
+
+            <!-- SETTINGS PAGE -->
+            <div id="page-settings" class="tab-page hidden">
+                
+                <!-- Select Your GRID Header Section -->
+                <div class="card-bg p-4 rounded-t-xl flex justify-between items-center shadow-lg border-b border-slate-800/50">
+                    <h3 class="text-lg font-bold text-gray-100">Select Your GRID :</h3>
+                    <button onclick="openSettingsModal()" class="text-gray-300 hover:text-white transition transform hover:rotate-90 duration-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="card-bg p-4 rounded-b-xl shadow-2xl space-y-4">
+                    <div id="grid-buttons" class="flex flex-wrap gap-2 mt-1">
+                        <!-- Buttons injected by GridManager / Uifn -->
+                    </div>
+
+                    <div class="flex justify-center mt-4 space-x-3">
+                        <button id="loadGridBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
+                            Load GRID
+                        </button>
+                        <button id="genGridNumBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
+                            Gen GridNum
+                        </button>
+                    </div>
+
+                    <div id="crossword-container" class="bg-slate-900 p-2 rounded-xl border-2 border-blue-500 relative mt-4">
+                        <div id="current-grid" class="mx-auto w-full max-w-sm aspect-square relative flex items-center justify-center overflow-hidden rounded-lg">
+                            <!-- Preview Image -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-2 mt-4">
+                    <a id="accessTemplateLink" href="https://playsimple.box.com/s/px4q4w6hee5i8bsls4zrmy05f4gr9ak4" class="bg-green-500 hover:bg-green-600 text-gray-900 text-sm font-semibold py-1.5 px-3 rounded-lg shadow-lg transition duration-200 inline-flex justify-center">
+                        ACCESS TEMPLATE
+                    </a>
+                    <a id="watchTutorialLink" href="https://docs.google.com/presentation/d/1Wnf_4nGSi4HuwoyXaMYgNWcHf5Gt1vjmDe8d7qKjLJM/edit?slide=id.g3b730396ac6_0_24#slide=id.g3b730396ac6_0_24" class="bg-green-500 hover:bg-green-600 text-gray-900 text-sm font-semibold py-1.5 px-3 rounded-lg shadow-lg transition duration-200 inline-flex justify-center">
+                        VIEW PRESENTATION
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- SETTINGS DETAIL POPUP -->
+    <div id="settings-modal" class="fixed inset-0 hidden modal-overlay flex items-center justify-center p-10 sm:p-20 z-50">
+        <div class="card-bg rounded-2xl shadow-2xl w-full max-w-[min(80vw,80vh)] aspect-square flex flex-col border border-slate-700/50 transform transition-all duration-300 scale-100">
+            
+            <div class="flex items-center space-x-2 p-6 border-b border-slate-700 flex-shrink-0" style="overflow: visible;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white settings-gear-icon flex-shrink-0" viewBox="-1 -1 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible;">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <h2 class="text-xl font-bold text-white tracking-wide uppercase">SETTINGS :</h2>
+            </div>
+
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+                
+                <div class="flex items-center space-x-3">
+                    <button id="pickBaseBtn" class="bg-white hover:bg-gray-200 text-gray-900 font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-500 fill-current" viewBox="0 0 24 24">
+                            <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+                        </svg>
+                        <span>Pick Presets Folder</span>
+                    </button>
+                    <span id="basePathLabel" class="text-gray-500 font-medium text-sm overflow-hidden text-ellipsis whitespace-nowrap">/DTC_Presets</span>
+                </div>
+
+                <!-- 1. FRENZY SETTINGS -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">FRENZY SETTINGS :</h3>
+                        <button id="reset-frenzy" type="button" onclick="resetSettingsSection('frenzy')" class="reset-btn" title="Reset Frenzy Settings">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    
+                    <h4 class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1 pl-1">MATCH LETTER NUMBER FOR FRENZY</h4>
+                    
+                    <div class="flex justify-between items-center px-1">
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">F1-A2</label>
+                            <input type="text" id="set-f1-a2" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">F2-A3</label>
+                            <input type="text" id="set-f2-a3" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">F3-A4</label>
+                            <input type="text" id="set-f3-a4" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">F4-A5</label>
+                            <input type="text" id="set-f4-a5" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">F5-A6</label>
+                            <input type="text" id="set-f5-a6" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                    </div>
+
+                    <h4 class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1 pl-1 mt-4">AUTO FRENZY LETTER COUNTS</h4>
+                    
+                    <div class="flex justify-between items-center px-1">
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">AF1</label>
+                            <input type="text" id="set-af1" value="5" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">AF2</label>
+                            <input type="text" id="set-af2" value="3" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">AF3</label>
+                            <input type="text" id="set-af3" value="3" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">AF4</label>
+                            <input type="text" id="set-af4" value="3" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <label class="block text-[10px] text-gray-500 mb-1">AF5</label>
+                            <input type="text" id="set-af5" value="3" class="settings-input text-center text-sm rounded-md frenzy-input-small-sq">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mt-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">MIN_TILE_GAP :</span>
+                            <input type="text" id="set-min-gap" class="settings-input w-24 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">RANDOM SEED :</span>
+                            <input type="text" id="set-rand-seed" class="settings-input w-24 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700/50"></div>
+
+                <!-- 2. ANSWER & MARKER SETTINGS -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">ANSWER & MARKER SETTINGS :</h3>
+                        <button id="reset-answer-marker" type="button" onclick="resetSettingsSection('answer')" class="reset-btn" title="Reset Answer & Marker Settings">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3">
+                        <label class="custom-checkbox text-sm text-gray-300">
+                            <input type="checkbox" id="set-chk-replace" checked class="settings-input">
+                            <span class="box"></span>
+                            REPLACE_IMAGE
+                        </label>
+                        <label class="custom-checkbox text-sm text-gray-300">
+                            <input type="checkbox" id="set-chk-preserve" class="settings-input">
+                            <span class="box"></span>
+                            PRESERVE_MARKER_FRAMES
+                        </label>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700/50"></div>
+
+                <!-- COMP NAMES SECTION -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">COMP NAMES :</h3>
+                        <button id="reset-comp-names" type="button" onclick="resetSettingsSection('compNames')" class="reset-btn" title="Reset Comp Names">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_MAIN :</span>
+                            <input type="text" id="set-comp-maincomp" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_GRID_MAIN :</span>
+                            <input type="text" id="set-comp-main" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_REPLACE_QA :</span>
+                            <input type="text" id="set-comp-qa" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_GRID :</span>
+                            <input type="text" id="set-comp-grid" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_ANSWERS_NAME :</span>
+                            <input type="text" id="set-comp-answers" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_CC :</span>
+                            <input type="text" id="set-comp-cc" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_KEYPAD :</span>
+                            <input type="text" id="set-comp-keypad" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_CLUE :</span>
+                            <input type="text" id="set-comp-clue" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_QUESTION :</span>
+                            <input type="text" id="set-comp-question" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_ENDSHOT :</span>
+                            <input type="text" id="set-comp-endshot" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">COMP_IMAGE :</span>
+                            <input type="text" id="set-comp-image" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700/50 my-2"></div>
+
+                <!-- LAYER NAMES SECTION -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">LAYER NAMES :</h3>
+                        <button id="reset-layer-names" type="button" onclick="resetSettingsSection('layerNames')" class="reset-btn" title="Reset Layer Names">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_CONTROLLER :</span>
+                            <input type="text" id="set-layer-ctrl" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">ADV_LAYER_CONTROLLER :</span>
+                            <input type="text" id="set-layer-adv-ctrl" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_QUESTION_PREFIX :</span>
+                            <input type="text" id="set-layer-q" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_ANSWER_PREFIX :</span>
+                            <input type="text" id="set-layer-a" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_TILE_SOURCE :</span>
+                            <input type="text" id="set-layer-tile" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_GRID_PARENT :</span>
+                            <input type="text" id="set-layer-parent" value="PARENT" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_ANS_LMT :</span>
+                            <input type="text" id="set-layer-ans-lmt" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">LAYER_TAP_SFX :</span>
+                            <input type="text" id="set-layer-tap-sfx" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700/50 my-2"></div>
+
+                <!-- EFFECT NAMES SECTION (Moved after Layer Names) -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">EFFECT NAMES :</h3>
+                        <button id="reset-effect-names" type="button" onclick="resetSettingsSection('effectNames')" class="reset-btn" title="Reset Effect Names">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">PROP_TILE_NUM :</span>
+                            <input type="text" id="set-fx-num" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">EFFECT_ROW_SLIDER :</span>
+                            <input type="text" id="set-fx-row" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">EFFECT_COL_SLIDER :</span>
+                            <input type="text" id="set-fx-col" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">ANSWERS_ROTATION :</span>
+                            <input type="text" id="set-fx-rot" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300 text-sm">ANSWERS_LETTER_PREFIX :</span>
+                            <input type="text" id="set-fx-letter" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-700/50 my-2"></div>
+
+                <!-- LIMITS & CONSTANTS SECTION (Re-labeled and re-ordered) -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-blue-400 font-semibold tracking-wider text-sm uppercase">LIMITS &amp; CONSTANTS :</h3>
+                        <button id="reset-limits" type="button" onclick="resetSettingsSection('limits')" class="reset-btn" title="Reset Limits &amp; Constants">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v7h-7"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">AF_BASE_FRAMES_DEFAULT :</span><input type="text" id="set-af-base" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">AF_PER_LETTER_FRAMES :</span><input type="text" id="set-af-per-letter" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">LETTER_GAP_FRAMES :</span><input type="text" id="set-letter-gap" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">FQ_FRAMES_F1 :</span><input type="text" id="set-fq-f1" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">FQ_FRAMES_F2 :</span><input type="text" id="set-fq-f2" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">FQ_FRAMES_OTHER :</span><input type="text" id="set-fq-other" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">LIMIT_30S_TO :</span><input type="text" id="set-limit-30" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">LIMIT_60S_TO :</span><input type="text" id="set-limit-60" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">MARKER_LABEL_YELLOW :</span><input type="text" id="set-marker-yellow" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">MARKER_LABEL_AQUA :</span><input type="text" id="set-marker-aqua" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">SOLVE_NUM_30S :</span><input type="text" id="set-solvea3-index" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">SOLVEA3_OFFSET :</span><input type="text" id="set-solvea3-o-offset" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                        <div class="flex items-center justify-between"><span class="text-gray-300 text-sm">ENDSHOT_OFF_30SEC :</span><input type="text" id="set-solvea3-endshot" class="settings-input w-48 text-center text-sm rounded-md py-1 px-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 border-t border-slate-700 flex justify-end space-x-4 flex-shrink-0">
+                <button onclick="closeSettingsModal()" class="px-6 py-2 rounded-lg text-gray-400 hover:text-white font-semibold transition duration-150">
+                    CANCEL
+                </button>
+                <button onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg shadow-md transition duration-200">
+                    SAVE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DELETE CONFIRMATION -->
+    <div id="delete-confirm-modal" class="fixed inset-0 hidden modal-overlay flex items-center justify-center p-4 z-[100]">
+        <div class="card-bg p-6 rounded-xl shadow-2xl w-full max-w-sm border border-red-500/30 transform transition-all duration-300 scale-100">
+            <h3 class="text-xl font-bold mb-4 text-red-400" id="delete-modal-title">Delete?</h3>
+            <p id="delete-modal-message" class="text-gray-300 mb-6"></p>
+            <div class="flex justify-end space-x-4">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition duration-150">
+                    Cancel
+                </button>
+                <button id="delete-modal-confirm-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODAL: NEW PRESET -->
+    <div id="new-preset-modal" class="fixed inset-0 hidden modal-overlay flex items-center justify-center p-4 z-50">
+        <div class="card-bg p-6 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-100">
+            <h3 class="text-xl font-bold mb-4 text-white">Create New Preset</h3>
+            <input type="text" id="new-preset-input" placeholder="Preset Name"
+                   class="w-full p-3 rounded-lg bg-slate-900 border border-gray-700 focus:ring-blue-500 focus:border-blue-500 text-sm placeholder-gray-500 mb-6"
+                   onkeydown="if(event.key === 'Enter') saveNewPreset()">
+            <div class="flex justify-end space-x-4">
+                <button onclick="closeNewPresetModal()" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition duration-150">
+                    Cancel
+                </button>
+                <button onclick="saveNewPreset()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SAVE CHANGES -->
+    <div id="save-confirm-modal" class="fixed inset-0 hidden modal-overlay flex items-center justify-center p-4 z-50">
+        <div class="card-bg p-6 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-100">
+            <h3 class="text-xl font-bold mb-4 text-yellow-400">Confirm Save Changes</h3>
+            <p id="save-confirm-message" class="text-gray-300 mb-6"></p>
+            <div class="flex justify-end space-x-4\">
+                <button onclick="closeSaveConfirmModal()" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition duration-150\">
+                    Cancel
+                </button>
+                <button onclick="saveChangesToPreset()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200\">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SAVE GRID -->
+    <div id="save-grid-modal" class="fixed inset-0 hidden modal-overlay flex items-center justify-center p-4 z-50\">
+        <div class="card-bg p-8 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-100\">
+            <h3 class="text-xl font-bold mb-4 text-white\">Save Grid from AE?</h3>
+            <p class="text-gray-300 mb-6\">
+                This will find the <b>\"Grid\"</b> composition in After Effects, take a snapshot of frame 0, and save it as a new grid preset.
+            </p>
+            <div class="flex justify-end space-x-4\">
+                <button id="cancelSaveGridBtn" class="px-4 py-2 rounded-lg text-gray-400 hover:text-white transition duration-150\">
+                    Cancel
+                </button>
+                <button id="confirmSaveGridBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200\">
+                    Save GRID from Comp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/Libs/CSInterface.js"></script>
+    <script src="js/interact.js"></script>
+    <script src="js/Uifn.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

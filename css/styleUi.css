@@ -1,0 +1,497 @@
+/* Custom styles for dark theme and typography */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0b071e; /* Dark theme background based on image inference */
+    user-select: none;
+}
+
+/* ---------------------------------------------------------------------------------
+   NOVA LOGO (top-right)
+   - Keeps the current "default" size on normal panels
+   - Scales down automatically on narrow CEP panels
+   - Sits behind the header tabs so it won't overlap "SETTINGS" etc.
+---------------------------------------------------------------------------------- */
+.nova-logo {
+  width: clamp(28px, 7.5vw, 56px);
+  height: clamp(28px, 7.5vw, 56px);
+  z-index: 5;              /* below header tabs (header uses z-20) */
+  pointer-events: none;    /* never blocks tab clicks */
+}
+
+/* Prevent background scroll while modals are open */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Settings modal: keep scroll contained inside the modal body */
+#settings-modal {
+  overscroll-behavior: contain;
+}
+
+/* Small header reset icon */
+.reset-btn {
+  padding: 0.15rem; /* subtler */
+  border-radius: 0.375rem; /* 6px */
+  background: rgba(30,41,59,0.12);
+  border: 1px solid rgba(148,163,184,0.08);
+  transition: background 120ms ease;
+}
+.reset-btn:hover {
+  background: rgba(51,65,85,0.35);
+}
+.reset-btn svg {
+  display: block;
+  overflow: visible;
+  width: 12px;
+  height: 12px;
+}
+
+/* Remove button focus rings/outline (professional look) */
+button:focus,
+button:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* CONTENTS tab inputs: match Settings highlight and keep border subtle */
+#page-contents input[type="text"],
+#page-contents textarea {
+  outline: none !important;
+  box-shadow: none;
+  border-width: 1px;
+}
+#page-contents input[type="text"]:focus,
+#page-contents textarea:focus {
+  border-color: #3b82f6 !important;
+  /* thin, subtle highlight (smaller than before) */
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35) !important;
+}
+
+/* Ensure no extra focus outline on focus-visible either */
+#page-contents input[type="text"]:focus-visible,
+#page-contents textarea:focus-visible {
+  outline: none !important;
+}
+
+/* Prevent SVG stroke from being clipped inside tight flex headers */
+.settings-gear-icon {
+  overflow: visible;
+}
+/* Custom class for the deep dark card background */
+.card-bg {
+    background-color: #1a203c;
+}
+/* Style for the collapsing content (used in CONTENTS tab) */
+.content-area {
+    transition: max-height 0.4s ease-in-out, opacity 0.3s ease-in-out;
+    max-height: 500px; /* Max height when expanded */
+    opacity: 1;
+    overflow: hidden;
+}
+.collapsed .content-area {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+.toggle-icon {
+    transition: transform 0.3s ease-in-out;
+}
+.collapsed .toggle-icon {
+    transform: rotate(-90deg); /* Rotate the down chevron to the side/left */
+}
+
+/* Class to enforce minimum panel width, preventing excessive compression */
+.min-panel-width {
+    min-width: 450px;
+}
+
+/* Specific styles for the crossword grid in SETTINGS tab */
+.crossword-grid {
+    grid-template-columns: repeat(14, 1fr); /* 14 columns based on design inference */
+}
+.grid-cell {
+    border: 1px solid #101529; /* Darker border for the cells */
+    aspect-ratio: 1 / 1; /* Maintain square ratio for cells */
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    font-size: 8px;
+    color: #4A5568;
+    background-color: #fff;
+}
+.dark-cell {
+    background-color: #1a203c; /* Match card background color for dark/blank cells */
+    pointer-events: none;
+}
+.cell-num {
+    position: absolute;
+    padding: 1px 2px;
+    font-size: 8px;
+    font-weight: bold;
+    color: #4A5568;
+}
+/* Modal Overlay Styling */
+.modal-overlay {
+    background-color: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+}
+
+/* Hidden but accessible radio input */
+.file-radio-input {
+    appearance: none;
+    position: absolute;
+}
+
+/* Custom radio styling based on state */
+.file-radio-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 2px solid #9CA3AF;
+    transition: all 0.2s;
+}
+.file-radio-input:checked + .file-radio-dot {
+    border-color: #FFFFFF;
+    background-color: #3B82F6;
+}
+.file-radio-input:focus + .file-radio-dot {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Custom styling for Checkboxes */
+.custom-checkbox {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+.custom-checkbox input[type="checkbox"] {
+    display: none;
+}
+.custom-checkbox .box {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+    border: 2px solid #9CA3AF;
+    margin-right: 0.5rem;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+}
+.custom-checkbox input[type="checkbox"]:checked + .box {
+    border-color: #3B82F6;
+    background-color: #3B82F6;
+}
+.custom-checkbox input[type="checkbox"]:checked + .box:after {
+    content: '';
+    position: absolute;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+}
+
+/* Question panel visibility animations */
+.question-panel-wrapper {
+    transition: max-height 0.6s ease-in-out, opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+    max-height: 600px;
+    opacity: 1;
+    transform: translateY(0);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.question-panel-wrapper.hidden-panel {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-30px);
+    margin-bottom: 0;
+}
+
+/* Custom Scrollbars */
+/* Requirement: hide the visible scrollbar (the "white line"), but keep scrolling enabled. */
+.custom-scrollbar {
+    -ms-overflow-style: none;     /* IE / Edge legacy */
+    scrollbar-width: none;        /* Firefox */
+}
+.custom-scrollbar::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: transparent;
+}
+
+/* Settings Inputs styling */
+.settings-input {
+    background-color: #334155;
+    color: #e2e8f0;
+    border: 1px solid #4a5568;
+    transition: all 0.2s;
+    outline: none !important;
+}
+.settings-input:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    background-color: #1e293b;
+    border-color: #2d3748;
+}
+.settings-input:not(:disabled):focus {
+    border-color: #3b82f6;
+    background-color: #1e293b;
+}
+
+/* Updated specific styling for Frenzy small square inputs in settings */
+.frenzy-input-small-sq {
+    width: 2.25rem; /* ~36px, matches standard input height */
+    height: 2.25rem;
+    padding: 0 !important; /* Center text visually */
+    text-align: center;
+}
+
+/* Presets Dropdown hover effects for delete buttons */
+#preset-list .group:hover .group-hover\:block {
+    display: block !important;
+}
+
+/* CC extra images panel tint */
+.cc-card-bg {
+    background-color: #2b1f45; /* slightly different from card-bg */
+}
+.cc-extra-strip {
+    min-height: 78px;
+    /* Responsive wrap: images flow to next line, + follows at the end */
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: visible;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    padding-left: 12px !important;  /* safe-zone */
+    padding-right: 12px !important; /* safe-zone */
+}
+
+/* Ensure inner list also wraps even if tailwind flex-nowrap exists */
+#cc-extra-images-list {
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+}
+.cc-extra-add-btn {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 auto;
+}
+.cc-thumb-wrap {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    overflow: visible; /* allow delete button to show fully */
+    border: 2px solid rgba(148,163,184,0.35); /* slate-ish */
+    background: transparent;
+    position: relative;
+    opacity: 0.72;
+    transition: opacity 120ms ease;
+}
+.cc-thumb-wrap:hover {
+    opacity: 1;
+}
+.cc-thumb-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    position: relative; /* allow delete button to be positioned inside */
+}
+.cc-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.cc-thumb-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 600;
+    text-align: center;
+    padding: 2px 6px;
+    margin: 0 4px;
+    border-radius: 8px;
+    color: rgba(226,232,240,0.95);
+    background: rgba(15,23,42,0.58);
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+.cc-thumb-wrap:hover .cc-thumb-name {
+    opacity: 0;
+    visibility: hidden;
+}
+.cc-thumb-del {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    left: auto;
+    transform: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px; /* small square inside rounded box */
+    background: rgba(239,68,68,0.92);
+    border: 1px solid rgba(0,0,0,0.18);
+    color: rgba(255,255,255,0.98);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
+    z-index: 5;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease;
+}
+.cc-thumb-wrap:hover .cc-thumb-del {
+    opacity: 1;
+    visibility: visible;
+}
+.cc-thumb-del:hover {
+    background: rgba(239,68,68,1);
+    border-color: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,1);
+}
+
+/* Hide scrollbars but keep scrolling (trackpad/mouse) */
+.hide-scrollbar {
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* IE/Edge legacy */
+}
+.hide-scrollbar::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+}
+
+/* Apply to whole extension to remove white scrollbar lines */
+html, body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+}
+
+/* Question panel thumbnail behavior:
+   - Normal (same as original): image remains visible.
+   - Hover: filename text disappears (overlay background stays), centered delete icon appears.
+*/
+.question-image-box.has-image img {
+    opacity: 1;
+    transition: opacity 140ms ease;
+}
+
+/* Image preview overlay (CONTENTS tab question panels)
+   Normal: 20% dark overlay
+   Hover: 0% overlay
+   Only when an image is present (has-image).
+*/
+.question-image-box.has-image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.30);
+    opacity: 1;
+    pointer-events: none;
+    z-index: 5;
+    transition: opacity 140ms ease;
+}
+.question-image-box.has-image:hover::after {
+    opacity: 0;
+}
+
+/* SETTINGS tab: grid preset button active state
+   Make selected button darker blue (near black) while keeping existing hover colors.
+   Note: we use !important to override utility background classes.
+*/
+#grid-buttons button.grid-btn-active {
+    background-color: #172964 !important;
+    border-width: 1px;
+    border-color: #3453b8;
+}
+/* Keep overlay itself visible; only hide its text on hover */
+.question-image-box.has-image:hover [id^="image-overlay-"] span {
+    opacity: 0;
+    visibility: hidden;
+}
+.q-thumb-del {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    left: auto;
+    transform: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(239,68,68,0.92);
+    border: 1px solid rgba(0,0,0,0.18);
+    color: rgba(255,255,255,0.98);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
+    z-index: 20;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease;
+}
+.question-image-box.has-image:hover .q-thumb-del {
+    opacity: 1;
+    visibility: visible;
+}
+.q-thumb-del:hover {
+    background: rgba(239,68,68,1);
+    border-color: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,1);
+}
+
+/* Question thumbnail: keep image visible, remove dark hover overlay; only hide the filename text on hover */
+.question-image-box.has-image [id^="image-overlay-"] {
+    background: transparent !important;
+}
+.question-image-box.has-image:hover [id^="image-overlay-"] {
+    background: transparent !important;
+}
+
+
+.toast-bg {
+    background-color: #2aed6e;
+    border-radius: 20px;
+    padding: 2px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #000;
+    text-align: center;
+    text-shadow: 0 0 10px rgba(0,0,0,0.5);
+    box-shadow: 0 0 50px rgba(13, 23, 67, 0.9);
+    animation: toast-animation 1s ease-in-out;
+    border-width: 1px;
+    border-style: solid;
+    
+    border-color: #0b1e46; /* Black */
+}
