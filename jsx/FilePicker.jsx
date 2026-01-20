@@ -161,6 +161,284 @@ $._ext.copyFile = function(sourcePath, destRelPath) {
     } catch (e) { return "ERROR:" + e.toString(); }
 }
 
+// =================================================================================
+// Preset Import / Export helpers
+// =================================================================================
+
+// Export a preset package as a SINGLE ZIP file:
+//  <chosen>.novaPreset.zip
+// Inside the zip:
+//  - preset.json
+//  - assets/<referenced asset files>
+//
+// Args:
+//  defaultName: suggested file name
+//  presetJson: full preset.json content (string)
+//  presetFolderRel: preset folder inside baseDirPath (e.g. "abc123_name")
+//  assetNamesCsv: comma-separated asset file names to copy from presetFolderRel/assets/
+$._ext.exportPresetPackage = function(defaultName, presetJson, presetFolderRel, assetNamesCsv) {
+    try {
+        var name = String(defaultName || 'Preset').replace(/[^a-z0-9 _\-]/gi, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        if (!name) name = 'Preset';
+        var f = File.saveDialog('Export Preset', name + '.novaPreset.zip');
+        if (f === null) return 'ERROR:CANCELED';
+
+        // Create a temp export folder
+        var tmpRoot = new Folder(Folder.temp.fsName + '/NOVA_PresetExport_' + (new Date().getTime()));
+        if (!tmpRoot.exists) tmpRoot.create();
+        var tmpAssets = new Folder(tmpRoot.fsName + '/assets');
+        if (!tmpAssets.exists) tmpAssets.create();
+
+        // Write preset.json into temp
+        var presetFile = new File(tmpRoot.fsName + '/preset.json');
+        presetFile.encoding = 'UTF-8';
+        presetFile.open('w');
+        presetFile.write(String(presetJson || ''));
+        presetFile.close();
+
+        // Copy referenced assets into temp/assets
+        var list = String(assetNamesCsv || '').split(',');
+        for (var i = 0; i < list.length; i++) {
+            var nm = String(list[i] || '').replace(/^\s+|\s+$/g, '');
+            if (!nm) continue;
+            var src = new File($._ext.baseDirPath + '/' + presetFolderRel + '/assets/' + nm);
+            if (!src.exists) continue;
+            var dst = new File(tmpAssets.fsName + '/' + nm);
+            if (dst.exists) { try { dst.remove(); } catch (_) {} }
+            try { src.copy(dst); } catch (eCp) {}
+        }
+
+        // Zip it (macOS: /usr/bin/zip)
+        // Use system.callSystem to run the command.
+        // We cd into temp root so the zip contains preset.json + assets/ at the top-level.
+        var dest = f.fsName;
+        // Ensure extension
+        if (dest.toLowerCase().indexOf('.zip') === -1) dest = dest + '.zip';
+        // Remove existing
+        try { var df = new File(dest); if (df.exists) df.remove(); } catch(_) {}
+        var cmd = 'cd "' + tmpRoot.fsName + '" && /usr/bin/zip -r "' + dest + '" preset.json assets';
+        system.callSystem(cmd);
+
+        // Best-effort cleanup
+        try {
+            // Remove files first
+            try { presetFile.remove(); } catch(_) {}
+            if (tmpAssets.exists) {
+                var af = tmpAssets.getFiles();
+                for (var j = 0; j < af.length; j++) { try { af[j].remove(); } catch(_) {} }
+                try { tmpAssets.remove(); } catch(_) {}
+            }
+            try { tmpRoot.remove(); } catch(_) {}
+        } catch(_) {}
+
+        return dest;
+    } catch(e) {
+        return 'ERROR:' + e.toString();
+    }
+}
+
+// Pick a preset package to import (ZIP) and return JSON with:
+//  - filePath: zip path
+//  - content: preset.json content
+//  - assetsDir: extracted assets directory (if present)
+$._ext.pickPresetPackageFile = function() {
+    try {
+        var f = File.openDialog('Import Preset', function(file) {
+            if (!file) return false;
+            var n = String(file.name || '').toLowerCase();
+            return (n.indexOf('.zip') !== -1) || (n.indexOf('.novapreset') !== -1) || (n.indexOf('.json') !== -1);
+        });
+        if (f === null) return 'ERROR:CANCELED';
+
+        var fp = f.fsName;
+        var lower = String(f.name || '').toLowerCase();
+
+        // If user picked a legacy .novaPreset/.json, keep behavior.
+        if (lower.indexOf('.zip') === -1) {
+            f.encoding = 'UTF-8';
+            f.open('r');
+            var c = f.read();
+            f.close();
+            return JSON.stringify({ filePath: fp, content: c, assetsDir: '' });
+        }
+
+        // ZIP import: extract to temp
+        var tmpRoot = new Folder(Folder.temp.fsName + '/NOVA_PresetImport_' + (new Date().getTime()));
+        if (!tmpRoot.exists) tmpRoot.create();
+
+        var cmd = '/usr/bin/unzip -o "' + fp + '" -d "' + tmpRoot.fsName + '"';
+        system.callSystem(cmd);
+
+        // Read preset.json from extracted root
+        var presetFile = new File(tmpRoot.fsName + '/preset.json');
+        if (!presetFile.exists) {
+            // fallback: maybe exported as <name>.novaPreset; try to find first json-ish file
+            var files = tmpRoot.getFiles();
+            for (var i = 0; i < files.length; i++) {
+                try {
+                    var ff = files[i];
+                    if (ff instanceof File) {
+                        var nn = String(ff.name || '').toLowerCase();
+                        if (nn.indexOf('.json') !== -1 || nn.indexOf('.novapreset') !== -1) { presetFile = ff; break; }
+                    }
+                } catch(_) {}
+            }
+        }
+
+        if (!presetFile || !presetFile.exists) return 'ERROR:Invalid preset zip (missing preset.json)';
+        presetFile.encoding = 'UTF-8';
+        presetFile.open('r');
+        var content = presetFile.read();
+        presetFile.close();
+
+        var assetsFolder = new Folder(tmpRoot.fsName + '/assets');
+        var assetsDir = (assetsFolder.exists) ? assetsFolder.fsName : '';
+
+        return JSON.stringify({ filePath: fp, content: content, assetsDir: assetsDir });
+    } catch(e) {
+        return 'ERROR:' + e.toString();
+    }
+}
+
+// =================================================================================
+// Grid Preset Import / Export (single ZIP)
+// =================================================================================
+
+// Export grid preset as a SINGLE ZIP file:
+//  <chosen>.novaGrid.zip
+// Inside the zip:
+//  - grid.png
+//  - preset.json
+$._ext.exportGridPresetPackage = function(gridId) {
+    try {
+        if (!$._ext.baseDirPath) return 'ERROR:Base path not set.';
+        var id = parseInt(gridId, 10);
+        if (!isFinite(id) || id <= 0) return 'ERROR:Invalid grid id';
+
+        var gridsFolder = new Folder($._ext.baseDirPath + '/DTC_Grids');
+        if (!gridsFolder.exists) return 'ERROR:No grids folder';
+
+        var presetsFolder = new Folder(gridsFolder.fsName + '/DTC_GridPresets');
+        if (!presetsFolder.exists) { try { presetsFolder.create(); } catch(_) {} }
+
+        var pngFile = new File(gridsFolder.fsName + '/' + id + '.png');
+        if (!pngFile.exists) return 'ERROR:Grid PNG missing';
+
+        var jsonFile = new File(presetsFolder.fsName + '/' + id + '.json');
+        if (!jsonFile.exists) return 'ERROR:Grid preset JSON missing';
+        jsonFile.encoding = 'UTF-8';
+        jsonFile.open('r');
+        var presetJson = jsonFile.read();
+        jsonFile.close();
+
+        var f = File.saveDialog('Export Grid Preset', 'Grid_' + id + '.novaGrid.zip');
+        if (f === null) return 'ERROR:CANCELED';
+
+        var tmpRoot = new Folder(Folder.temp.fsName + '/NOVA_GridExport_' + (new Date().getTime()));
+        if (!tmpRoot.exists) tmpRoot.create();
+
+        // Copy png into temp as grid.png
+        var tmpPng = new File(tmpRoot.fsName + '/grid.png');
+        if (tmpPng.exists) { try { tmpPng.remove(); } catch(_) {} }
+        try { pngFile.copy(tmpPng); } catch(eCp) {}
+
+        // Write preset.json into temp
+        var tmpJson = new File(tmpRoot.fsName + '/preset.json');
+        tmpJson.encoding = 'UTF-8';
+        tmpJson.open('w');
+        tmpJson.write(String(presetJson || ''));
+        tmpJson.close();
+
+        // Zip it
+        var dest = f.fsName;
+        if (dest.toLowerCase().indexOf('.zip') === -1) dest = dest + '.zip';
+        try { var df = new File(dest); if (df.exists) df.remove(); } catch(_) {}
+        var cmd = 'cd "' + tmpRoot.fsName + '" && /usr/bin/zip -r "' + dest + '" grid.png preset.json';
+        system.callSystem(cmd);
+
+        // Cleanup
+        try { if (tmpPng.exists) tmpPng.remove(); } catch(_) {}
+        try { if (tmpJson.exists) tmpJson.remove(); } catch(_) {}
+        try { if (tmpRoot.exists) tmpRoot.remove(); } catch(_) {}
+
+        return dest;
+    } catch(e) {
+        return 'ERROR:' + e.toString();
+    }
+}
+
+// Import grid preset ZIP:
+// Expects grid.png + preset.json inside.
+// Copies them into DTC_Grids/<newId>.png and DTC_Grids/DTC_GridPresets/<newId>.json
+// Returns JSON: { id: <newId>, fileName: "<newId>.png" }
+$._ext.importGridPresetPackage = function() {
+    try {
+        if (!$._ext.baseDirPath) return 'ERROR:Base path not set.';
+
+        var f = File.openDialog('Import Grid Preset', function(file) {
+            if (!file) return false;
+            var n = String(file.name || '').toLowerCase();
+            return (n.indexOf('.zip') !== -1) || (n.indexOf('.novagrid') !== -1);
+        });
+        if (f === null) return 'ERROR:CANCELED';
+
+        var fp = f.fsName;
+        var tmpRoot = new Folder(Folder.temp.fsName + '/NOVA_GridImport_' + (new Date().getTime()));
+        if (!tmpRoot.exists) tmpRoot.create();
+
+        var cmd = '/usr/bin/unzip -o "' + fp + '" -d "' + tmpRoot.fsName + '"';
+        system.callSystem(cmd);
+
+        var tmpPng = new File(tmpRoot.fsName + '/grid.png');
+        var tmpJson = new File(tmpRoot.fsName + '/preset.json');
+        if (!tmpPng.exists || !tmpJson.exists) return 'ERROR:Invalid grid zip (missing grid.png/preset.json)';
+
+        // Determine next id
+        var gridsFolder = new Folder($._ext.baseDirPath + '/DTC_Grids');
+        if (!gridsFolder.exists) gridsFolder.create();
+        var files = gridsFolder.getFiles('*.png');
+        var maxId = 0;
+        for (var i = 0; i < files.length; i++) {
+            var m = String(files[i].name || '').match(/^(\d+)\.png$/);
+            if (m) {
+                var fid = parseInt(m[1], 10);
+                if (fid > maxId) maxId = fid;
+            }
+        }
+        var newId = maxId + 1;
+
+        // Ensure presets folder
+        var presetsFolder = new Folder(gridsFolder.fsName + '/DTC_GridPresets');
+        if (!presetsFolder.exists) { try { presetsFolder.create(); } catch(_) {} }
+
+        // Copy png
+        var destPng = new File(gridsFolder.fsName + '/' + newId + '.png');
+        if (destPng.exists) { try { destPng.remove(); } catch(_) {} }
+        try { tmpPng.copy(destPng); } catch(eCp2) { return 'ERROR:Copy failed'; }
+
+        // Write json
+        tmpJson.encoding = 'UTF-8';
+        tmpJson.open('r');
+        var content = tmpJson.read();
+        tmpJson.close();
+
+        var destJson = new File(presetsFolder.fsName + '/' + newId + '.json');
+        destJson.encoding = 'UTF-8';
+        destJson.open('w');
+        destJson.write(String(content || ''));
+        destJson.close();
+
+        // Cleanup
+        try { if (tmpPng.exists) tmpPng.remove(); } catch(_) {}
+        try { if (tmpJson.exists) tmpJson.remove(); } catch(_) {}
+        try { if (tmpRoot.exists) tmpRoot.remove(); } catch(_) {}
+
+        return JSON.stringify({ id: newId, fileName: newId + '.png' });
+    } catch(e) {
+        return 'ERROR:' + e.toString();
+    }
+}
+
 // Delete a single file by relative path inside the base directory.
 // Additive helper used by UI "Save Changes" cleanup when thumbnails are removed.
 $._ext.deleteFile = function(relPath) {

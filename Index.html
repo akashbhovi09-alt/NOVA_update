@@ -77,8 +77,8 @@
                             </label>
                         </div>
                         
-                        <!-- PRESET DROPDOWN -->
-                        <div class="relative inline-block text-left" id="preset-dropdown-container">
+                        <!-- PRESET DROPDOWN + IMPORT/EXPORT -->
+                        <div class="relative inline-flex items-center text-left" id="preset-dropdown-container">
                             <div class="flex items-center space-x-2 p-1.5 card-bg rounded-xl shadow-lg cursor-pointer hover:bg-slate-700 transition duration-150"
                                 onclick="togglePresetDropdown()">
 
@@ -91,9 +91,24 @@
                                 </svg>
                             </div>
                             <!-- DROPDOWN MENU -->
-                            <div id="preset-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 rounded-xl shadow-2xl bg-slate-800 ring-1 ring-black ring-opacity-5 z-20 transform transition ease-out duration-300 opacity-0 translate-y-2">
+                            <!-- NOTE: top-full ensures the dropdown always opens BELOW the trigger (fix for "opening till top") -->
+                            <div id="preset-dropdown-menu" class="hidden absolute right-0 top-full mt-2 w-64 rounded-xl shadow-2xl bg-slate-800 ring-1 ring-black ring-opacity-5 z-20 transform transition ease-out duration-300 opacity-0 translate-y-2">
                                 <div id="preset-list" class="p-2 space-y-1" role="menu">
                                     <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- IMPORT / EXPORT BUTTON -->
+                        <div class="relative inline-block" id="expo-impo-container">
+                            <button type="button" class="expo-impo-btn" title="Import / Export Preset" onclick="toggleExpoImpoMenu(event)">
+                                <img src="assets/Expo-Impo.png" alt="Import Export" class="expo-impo-icon" />
+                            </button>
+
+                            <div id="expo-impo-menu" class="hidden absolute right-0 top-full mt-2 w-44 rounded-xl shadow-2xl bg-slate-800 ring-1 ring-black ring-opacity-5 z-30 transform transition ease-out duration-300 opacity-0 translate-y-2">
+                                <div class="p-2 space-y-1">
+                                    <button onclick="importPresetPackage()" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-slate-700 rounded-lg">Import Preset</button>
+                                    <button onclick="exportPresetPackage()" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-slate-700 rounded-lg">Export Preset</button>
                                 </div>
                             </div>
                         </div>
@@ -124,13 +139,26 @@
                         <!-- Buttons injected by GridManager / Uifn -->
                     </div>
 
-                    <div class="flex justify-center mt-4 space-x-3">
+                    <div class="flex justify-center mt-4 space-x-3 items-center">
                         <button id="loadGridBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
                             Load GRID
                         </button>
                         <button id="genGridNumBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow-md transition duration-200">
                             Gen GridNum
                         </button>
+
+                        <!-- Import/Export Grid Preset (always visible, right of Gen GridNum) -->
+                        <div class="relative inline-block" id="grid-expo-impo-container">
+                            <button type="button" class="expo-impo-btn" title="Import / Export Grid Preset" onclick="toggleGridExpoImpoMenu(event)">
+                                <img src="assets/Expo-Impo.png" alt="Import Export" class="expo-impo-icon" />
+                            </button>
+                            <div id="grid-expo-impo-menu" class="hidden absolute right-0 top-full mt-2 w-48 rounded-xl shadow-2xl bg-slate-800 ring-1 ring-black ring-opacity-5 z-30 transform transition ease-out duration-300 opacity-0 translate-y-2">
+                                <div class="p-2 space-y-1">
+                                    <button onclick="importGridPresetPackage()" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-slate-700 rounded-lg">Import Grid Preset</button>
+                                    <button onclick="exportGridPresetPackage()" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-slate-700 rounded-lg">Export Grid Preset</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="crossword-container" class="bg-slate-900 p-2 rounded-xl border-2 border-blue-500 relative mt-4">

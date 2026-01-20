@@ -18,6 +18,9 @@ let availableGrids = [];
 // Used to detect preset switches so we can clean up old IMAGE i layers.
 let lastAppliedPresetId = null;
 
+// Import/Export menu state
+let _expoImpoMenuBound = false;
+
 // =================================================================================
 // 2. JSX / STRING UTILITIES
 // =================================================================================
@@ -151,6 +154,45 @@ window.onload = async () => {
             } catch(e) { showToast("Error: " + e); }
         });
     }
+
+    // Close Import/Export menu on outside click
+    try {
+        if (!_expoImpoMenuBound) {
+            _expoImpoMenuBound = true;
+            document.addEventListener('click', (e) => {
+                try {
+                    const m = document.getElementById('expo-impo-menu');
+                    const c = document.getElementById('expo-impo-container');
+                    if (!m || !c) return;
+                    if (c.contains(e.target)) return;
+                    // Hide
+                    if (!m.classList.contains('hidden')) {
+                        m.classList.add('opacity-0', 'translate-y-2');
+                        setTimeout(() => { m.classList.add('hidden'); }, 200);
+                    }
+                } catch(_) {}
+            });
+        }
+    } catch(_) {}
+
+    // Close Grid Import/Export menu on outside click (menu is rendered inside grid preview)
+    try {
+        if (!_gridExpoImpoMenuBound) {
+            _gridExpoImpoMenuBound = true;
+            document.addEventListener('click', (e) => {
+                try {
+                    const m = document.getElementById('grid-expo-impo-menu');
+                    const c = document.getElementById('grid-expo-impo-container');
+                    if (!m || !c) return;
+                    if (c.contains(e.target)) return;
+                    if (!m.classList.contains('hidden')) {
+                        m.classList.add('opacity-0', 'translate-y-2');
+                        setTimeout(() => { m.classList.add('hidden'); }, 200);
+                    }
+                } catch(_) {}
+            });
+        }
+    } catch(_) {}
 };
 
 async function setBaseHandleAndInit(path) {
@@ -209,6 +251,236 @@ function renderPresetDropdownItems() {
         // Keep full name accessible (hover) and for internal UI reads.
         try { nameSpan.setAttribute('title', fullName); } catch(_) {}
         try { nameSpan.setAttribute('data-fullname', fullName); } catch(_) {}
+    }
+}
+
+// =================================================================================
+// 4B. PRESET IMPORT / EXPORT (PORTABLE PACKAGE)
+// =================================================================================
+
+function toggleExpoImpoMenu(e) {
+    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch(_) {}
+    const m = document.getElementById('expo-impo-menu');
+    if (!m) return;
+    const isHidden = m.classList.contains('hidden');
+    if (isHidden) {
+        m.classList.remove('hidden');
+        setTimeout(() => { m.classList.remove('opacity-0', 'translate-y-2'); }, 10);
+    } else {
+        m.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => { m.classList.add('hidden'); }, 200);
+    }
+}
+
+// =================================================================================
+// 4C. GRID PRESET IMPORT / EXPORT (ZIP PACKAGE)
+// =================================================================================
+
+function toggleGridExpoImpoMenu(e) {
+    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch(_) {}
+    const m = document.getElementById('grid-expo-impo-menu');
+    if (!m) return;
+    const isHidden = m.classList.contains('hidden');
+    if (isHidden) {
+        m.classList.remove('hidden');
+        setTimeout(() => { m.classList.remove('opacity-0', 'translate-y-2'); }, 10);
+    } else {
+        m.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => { m.classList.add('hidden'); }, 200);
+    }
+}
+
+async function exportGridPresetPackage() {
+    // Exports currently selected grid as a single ZIP containing:
+    // - grid.png (preview)
+    // - preset.json (grid preset JSON)
+    try {
+        const m = document.getElementById('grid-expo-impo-menu');
+        if (m && !m.classList.contains('hidden')) toggleGridExpoImpoMenu();
+    } catch(_) {}
+
+    if (!baseDirPath) return showToast('Select Folder First');
+    if (!activeGrid) return showToast('Select Grid First');
+
+    try {
+        await new Promise((resolve) => ensureHostFunctions(["exportGridPresetPackage"], resolve));
+        const res = await evalScriptPromise(`$._ext.exportGridPresetPackage(${Number(activeGrid)})`);
+        if (String(res) === 'ERROR:CANCELED') return;
+        if (String(res).startsWith('ERROR:')) return showToast('Export failed');
+        showToast('Grid preset exported!');
+    } catch(e) {
+        console.warn(e);
+        showToast('Export failed');
+    }
+}
+
+async function importGridPresetPackage() {
+    // Imports a ZIP containing grid.png + preset.json.
+    // Places them into:
+    //  - DTC_Grids/<newId>.png
+    //  - DTC_Grids/DTC_GridPresets/<newId>.json
+    // Then refreshes grid list and selects the new grid.
+    try {
+        const m = document.getElementById('grid-expo-impo-menu');
+        if (m && !m.classList.contains('hidden')) toggleGridExpoImpoMenu();
+    } catch(_) {}
+
+    if (!baseDirPath) return showToast('Select Folder First');
+
+    try {
+        await new Promise((resolve) => ensureHostFunctions(["importGridPresetPackage", "getGridFiles"], resolve));
+        const picked = await evalScriptPromise('$._ext.importGridPresetPackage()');
+        if (String(picked) === 'ERROR:CANCELED') return;
+        if (String(picked).startsWith('ERROR:')) return showToast('Import failed');
+
+        const info = JSON.parse(String(picked));
+        const newId = info && info.id ? Number(info.id) : null;
+        await loadGridsFromDisk();
+        if (newId) drawGrid(newId);
+        showToast('Grid preset imported!');
+    } catch(e) {
+        console.warn(e);
+        showToast('Import failed');
+    }
+}
+
+async function exportPresetPackage() {
+    // Export current selected preset into a .novaPreset file + sibling _assets folder.
+    try {
+        const m = document.getElementById('expo-impo-menu');
+        if (m && !m.classList.contains('hidden')) toggleExpoImpoMenu();
+    } catch(_) {}
+
+    if (!baseDirPath) return showToast('Select Folder First');
+    if (!loadedPreset) return showToast('Select Preset First');
+
+    const entry = presetsIndex.find(p => p.id === loadedPreset.id);
+    if (!entry) return showToast('Preset not found');
+
+    try {
+        await new Promise((resolve) => ensureHostFunctions(["exportPresetPackage"], resolve));
+        const txt = await evalScriptPromise(`$._ext.readTextFile("${escapeForJSX(entry.folder + '/preset.json')}")`);
+        if (!txt || String(txt).startsWith('ERROR:')) return showToast('Export failed');
+        const json = JSON.parse(txt);
+
+        // Collect asset names used by preset
+        const names = {};
+        try {
+            const imgs = (json.placeholders && json.placeholders.images) ? json.placeholders.images : [];
+            for (let i = 0; i < imgs.length; i++) {
+                const n = String(imgs[i].fileName || '').trim();
+                if (n) names[n] = true;
+            }
+        } catch(_) {}
+        try {
+            const cc = (json.placeholders && json.placeholders.ccExtraImages) ? json.placeholders.ccExtraImages : [];
+            for (let i = 0; i < cc.length; i++) {
+                const rel = String(cc[i].relPath || '');
+                const n = String(cc[i].fileName || rel.split('/').pop() || '').trim();
+                if (n) names[n] = true;
+            }
+        } catch(_) {}
+
+        const assetCsv = Object.keys(names).join(',');
+
+        const res = await evalScriptPromise(`$._ext.exportPresetPackage("${escapeForJSX(json.name || loadedPreset.name || 'Preset')}", "${escapeForJSX(JSON.stringify(json))}", "${escapeForJSX(entry.folder)}", "${escapeForJSX(assetCsv)}")`);
+        if (String(res) === 'ERROR:CANCELED') return; // silent
+        if (String(res).startsWith('ERROR:')) return showToast('Export failed');
+        showToast('Preset exported!');
+    } catch(e) {
+        console.warn(e);
+        showToast('Export failed');
+    }
+}
+
+async function importPresetPackage() {
+    // Import a .novaPreset file (and optional sibling _assets folder) into base presets.
+    try {
+        const m = document.getElementById('expo-impo-menu');
+        if (m && !m.classList.contains('hidden')) toggleExpoImpoMenu();
+    } catch(_) {}
+
+    if (!baseDirPath) return showToast('Select Folder First');
+
+    try {
+        await new Promise((resolve) => ensureHostFunctions(["pickPresetPackageFile", "copyFile", "writeTextFile", "readTextFile"], resolve));
+
+        const picked = await evalScriptPromise('$._ext.pickPresetPackageFile()');
+        if (String(picked) === 'ERROR:CANCELED') return; // silent
+        if (String(picked).startsWith('ERROR:')) return showToast('Import failed');
+
+        const pkg = JSON.parse(picked);
+        const filePath = String(pkg.filePath || '').replace(/\\/g, '/');
+        const content = String(pkg.content || '');
+        const extractedAssetsDir = String(pkg.assetsDir || '').replace(/\\/g, '/');
+        const imported = JSON.parse(content);
+
+        const name = String(imported.name || 'Imported Preset').trim() || 'Imported Preset';
+        const id = Date.now().toString(36);
+        const folder = `${id}_${slugify(name)}`;
+
+        // Rebuild preset object with new id + timestamps
+        const now = nowISO();
+        const presetData = {
+            ...imported,
+            id,
+            name,
+            createdAt: now,
+            updatedAt: now
+        };
+        presetData.placeholders = presetData.placeholders || {};
+        presetData.placeholders.data = presetData.placeholders.data || {};
+        presetData.placeholders.images = Array.isArray(presetData.placeholders.images) ? presetData.placeholders.images : [];
+        presetData.placeholders.ccExtraImages = Array.isArray(presetData.placeholders.ccExtraImages) ? presetData.placeholders.ccExtraImages : [];
+        presetData.placeholders.imageTransforms = presetData.placeholders.imageTransforms || {};
+
+        // Copy assets from sibling folder (if present)
+        let missingCount = 0;
+        // Assets source priority:
+        //  1) If importing a ZIP package, host returns an extracted assetsDir.
+        //  2) Fallback: legacy export alongside <name>_assets folder.
+        const assetsDir = (extractedAssetsDir && extractedAssetsDir.length > 0)
+            ? extractedAssetsDir
+            : (function(){
+                const baseName = (filePath.split('/').pop() || '').replace(/\.[^\.]+$/, '');
+                const dir = filePath.substring(0, filePath.lastIndexOf('/'));
+                return `${dir}/${baseName}_assets`;
+            })();
+
+        const assetNames = {};
+        for (let i = 0; i < presetData.placeholders.images.length; i++) {
+            const n = String(presetData.placeholders.images[i].fileName || '').trim();
+            if (n) assetNames[n] = true;
+        }
+        for (let i = 0; i < presetData.placeholders.ccExtraImages.length; i++) {
+            const n = String(presetData.placeholders.ccExtraImages[i].fileName || '').trim();
+            if (n) assetNames[n] = true;
+        }
+
+        const list = Object.keys(assetNames);
+        for (let i = 0; i < list.length; i++) {
+            const n = list[i];
+            const src = `${assetsDir}/${n}`;
+            try {
+                const r = await evalScriptPromise(`$._ext.copyFile("${escapeForJSX(src)}", "${escapeForJSX(folder + '/assets/' + n)}")`);
+                if (String(r).startsWith('ERROR:')) missingCount++;
+            } catch(_) { missingCount++; }
+        }
+
+        // Write preset into new folder
+        await evalScriptPromise(`$._ext.writeTextFile("${escapeForJSX(folder + '/preset.json')}", '${escapeForJSX(JSON.stringify(presetData))}')`);
+
+        // Update index (topmost)
+        presetsIndex = Array.isArray(presetsIndex) ? presetsIndex : [];
+        presetsIndex.unshift({ id, name, folder, updatedAt: now });
+        await evalScriptPromise(`$._ext.writeTextFile("presets_index.json", '${escapeForJSX(JSON.stringify(presetsIndex))}')`);
+
+        loadedPreset = { ...presetData, folder };
+        renderPresetDropdownItems();
+        showToast(missingCount > 0 ? `Imported (missing ${missingCount} assets)` : 'Preset imported!');
+    } catch(e) {
+        console.warn(e);
+        showToast('Import failed');
     }
 }
 
@@ -693,6 +965,7 @@ function drawGrid(gridId) {
             gridContainer.innerHTML = `
                 <div class="relative w-full h-full group flex justify-center items-center overflow-hidden rounded-lg">
                     <img src="${fullPath}?t=${Date.now()}" alt="Grid ${gridId}" class="w-full h-full object-cover transform scale-[1.3]">
+
                     <button id="delete-grid-btn-${gridId}" class="hidden group-hover:block absolute top-[6px] right-[6px] bg-red-600 text-white rounded-full p-1.5 shadow-lg transition" title="Delete Grid">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
@@ -976,26 +1249,49 @@ async function collectAndApplyContent() {
 
                 // If a preset is loaded and it contains saved imageTransforms,
                 // re-apply those transforms to the TOPMOST image layers in IMAGE i comps.
-                // This makes "Apply Content" reproduce the exact saved image layout.
+                // IMPORTANT (Requested behavior):
+                // - If the user has selected/replaced an image in the UI BUT has NOT clicked
+                //   "Save Changes", we must NOT apply the preset's saved transforms for that slot.
+                //   Those unsaved images should just fit-to-comp (host-side default).
+                // - Once the user clicks "Save Changes" (or creates a new preset), transforms are
+                //   captured again and written to JSON, and then will be applied normally.
                 try {
                     const presetTransforms = loadedPreset && loadedPreset.placeholders ? loadedPreset.placeholders.imageTransforms : null;
                     if (presetTransforms && typeof presetTransforms === 'object') {
-                        (async function(){
-                            try {
-                                const is60s = document.getElementById('checkbox-60-sec-vid')?.checked || false;
-                                const payloadT = {
-                                    is60s,
-                                    limit30sTo: savedSettings?.limit30sTo,
-                                    limit60sTo: savedSettings?.limit60sTo,
-                                    compPrefix: 'IMAGE ',
-                                    imageTransforms: presetTransforms
-                                };
-                                await new Promise((resolve) => ensureHostFunctions(["applyTopImageTransforms"], resolve));
-                                await evalScriptPromise(`$._ext.applyTopImageTransforms("${escapeForJSX(JSON.stringify(payloadT))}")`);
-                            } catch (e) {
-                                console.warn('applyTopImageTransforms failed:', e);
+                        // Filter out slots where the current UI image is an UNSAVED replacement.
+                        // In that case questionImages[slot].fromPreset === false.
+                        const filteredTransforms = {};
+                        try {
+                            for (const k in presetTransforms) {
+                                const slot = String(k);
+                                const uiImg = (questionImages && questionImages[slot]) ? questionImages[slot] : null;
+                                if (uiImg && uiImg.path && uiImg.fromPreset === false) {
+                                    // Unsaved image => do NOT apply saved transforms.
+                                    continue;
+                                }
+                                filteredTransforms[slot] = presetTransforms[k];
                             }
-                        })();
+                        } catch (_) {}
+
+                        const hasAny = (() => { for (const _k in filteredTransforms) return true; return false; })();
+                        if (hasAny) {
+                            (async function(){
+                                try {
+                                    const is60s = document.getElementById('checkbox-60-sec-vid')?.checked || false;
+                                    const payloadT = {
+                                        is60s,
+                                        limit30sTo: savedSettings?.limit30sTo,
+                                        limit60sTo: savedSettings?.limit60sTo,
+                                        compPrefix: 'IMAGE ',
+                                        imageTransforms: filteredTransforms
+                                    };
+                                    await new Promise((resolve) => ensureHostFunctions(["applyTopImageTransforms"], resolve));
+                                    await evalScriptPromise(`$._ext.applyTopImageTransforms("${escapeForJSX(JSON.stringify(payloadT))}")`);
+                                } catch (e) {
+                                    console.warn('applyTopImageTransforms failed:', e);
+                                }
+                            })();
+                        }
                     }
                 } catch (e) {}
 

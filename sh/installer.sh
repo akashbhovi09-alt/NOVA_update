@@ -47,6 +47,5 @@ defaults write com.adobe.CSXS.12 PlayerDebugMode 1
 
 # Success message
 echo "INSTALL SUCCESSFUL"
-osascript -e 'display dialog "INSTALL SUCCESSFUL" buttons {"OK"} default button "OK"'
 
 exit 0

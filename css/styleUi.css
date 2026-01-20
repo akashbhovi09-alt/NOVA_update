@@ -495,3 +495,36 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
     
     border-color: #0b1e46; /* Black */
 }
+
+/* =========================================
+   Import / Export preset button
+   ========================================= */
+.expo-impo-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: transform 120ms ease;
+    transform-origin: center;
+}
+
+/* Hover: slight zoom so it reads as clickable */
+.expo-impo-btn:hover {
+    transform: scale(1.08);
+}
+
+/* Click: scale down like a basic button press */
+.expo-impo-btn:active {
+    transform: scale(0.92);
+}
+
+.expo-impo-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
